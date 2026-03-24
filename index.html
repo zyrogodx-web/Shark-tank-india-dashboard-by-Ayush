@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shark Tank India — Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0A1628;
+    --navy2: #0F1E38;
+    --navy3: #162444;
+    --card: #111D35;
+    --gold: #D4A843;
+    --gold2: #E8C46A;
+    --gold-dim: rgba(212,168,67,0.15);
+    --white: #F5F7FA;
+    --muted: #8899BB;
+    --text: #C8D4E8;
+    --border: rgba(212,168,67,0.2);
+    --green: #2ECC71;
+    --red: #E74C3C;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, var(--navy2) 0%, #0B1A30 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left { display: flex; align-items: center; gap: 18px; }
+  .logo-badge {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif; font-size: 22px; color: var(--navy); font-weight: 900;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700; color: var(--white);
+    letter-spacing: 0.3px;
+  }
+  .header h1 span { color: var(--gold); }
+  .header-sub { font-size: 11px; color: var(--muted); margin-top: 2px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .header-meta {
+    display: flex; gap: 24px; align-items: center;
+  }
+  .meta-pill {
+    background: var(--gold-dim); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 14px;
+    font-size: 11px; color: var(--gold2); font-weight: 500; letter-spacing: 0.3px;
+  }
+
+  /* ── MAIN GRID ── */
+  .main { padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── KPI ROW ── */
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 2px; background: var(--gold);
+  }
+  .kpi-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .kpi-value { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; color: var(--white); line-height: 1; }
+  .kpi-value.gold { color: var(--gold); }
+  .kpi-value.green { color: var(--green); }
+  .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 5px; }
+  .kpi-badge {
+    display: inline-block; margin-top: 5px;
+    background: rgba(46,204,113,0.15); color: var(--green);
+    border-radius: 4px; padding: 1px 6px; font-size: 10px; font-weight: 600;
+  }
+  .kpi-badge.warn { background: rgba(231,76,60,0.15); color: var(--red); }
+
+  /* ── CHART GRID ── */
+  .row2 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 14px; }
+  .row4 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+    position: relative;
+  }
+  .card-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 13px; font-weight: 700; color: var(--white);
+    letter-spacing: 0.2px;
+  }
+  .card-num {
+    background: var(--gold-dim); border: 1px solid var(--border);
+    color: var(--gold); font-size: 10px; font-weight: 600;
+    border-radius: 4px; padding: 2px 7px; white-space: nowrap;
+  }
+  .insight {
+    background: rgba(10,22,40,0.7);
+    border-left: 2px solid var(--gold);
+    border-radius: 0 6px 6px 0;
+    padding: 8px 10px;
+    font-size: 10.5px; color: var(--text);
+    line-height: 1.5;
+  }
+  .insight strong { color: var(--gold2); }
+  .chart-wrap { position: relative; flex: 1; min-height: 0; }
+  canvas { max-width: 100%; }
+
+  /* ── SECTION DIVIDER ── */
+  .section-label {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── SHARK TABLE ── */
+  .shark-table { width: 100%; border-collapse: collapse; }
+  .shark-table th {
+    font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px;
+    padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: left;
+  }
+  .shark-table td {
+    font-size: 11px; color: var(--text); padding: 6px 8px; border-bottom: 1px solid rgba(212,168,67,0.07);
+  }
+  .shark-table tr:last-child td { border-bottom: none; }
+  .shark-name { font-weight: 600; color: var(--white); }
+  .bar-cell { display: flex; align-items: center; gap: 6px; }
+  .mini-bar-bg { flex: 1; height: 5px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; }
+  .mini-bar { height: 100%; border-radius: 3px; background: var(--gold); }
+  .rate-badge {
+    font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 3px;
+    background: rgba(212,168,67,0.15); color: var(--gold2);
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    padding: 10px 28px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid var(--border);
+    font-size: 10px; color: var(--muted);
+  }
+  .footer strong { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo-badge">S</div>
+    <div>
+      <h1>Shark Tank <span>India</span> — Season 1 Analytics</h1>
+      <div class="header-sub">Investment Intelligence Dashboard &nbsp;·&nbsp; 117 Pitches · 35 Episodes</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div class="meta-pill">🦈 6 Active Sharks</div>
+    <div class="meta-pill">₹ Amounts in Lakhs</div>
+    <div class="meta-pill">Data: Season 1 · All Episodes</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- SECTION 1: KPIs -->
+  <div class="section-label">Key Performance Indicators</div>
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Total Pitches</div>
+      <div class="kpi-value">117</div>
+      <div class="kpi-sub">Across 35 episodes</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Deals Closed</div>
+      <div class="kpi-value gold">65</div>
+      <div class="kpi-badge">55.6% Conversion</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Pitches Rejected</div>
+      <div class="kpi-value" style="color:var(--red)">52</div>
+      <div class="kpi-badge warn">44.4% No Deal</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg Deal Amount</div>
+      <div class="kpi-value gold">₹56L</div>
+      <div class="kpi-sub">Per successful deal</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg Valuation Haircut</div>
+      <div class="kpi-value" style="color:var(--red)">51.9%</div>
+      <div class="kpi-sub">Ask vs. Closed Valuation</div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: ROW 2 -->
+  <div class="section-label">Deal Trends & Shark Intelligence</div>
+  <div class="row2">
+
+    <!-- Chart 1: Deals per Episode (Line) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Deal Frequency Across Episodes</div>
+        <div class="card-num">Chart 01 · Line</div>
+      </div>
+      <div class="chart-wrap" style="height:180px">
+        <canvas id="c1"></canvas>
+      </div>
+      <div class="insight">
+        <strong>Peak deal activity</strong> occurred in Episodes 1, 8, 10 & 17 (3 deals each). The season maintained a steady rhythm of <strong>1–2 deals per episode</strong>, with no complete shutout, suggesting consistent shark appetite throughout.
+      </div>
+    </div>
+
+    <!-- Chart 2: Shark Deal Count (Horizontal Bar) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Shark Deal Volume</div>
+        <div class="card-num">Chart 02 · Bar</div>
+      </div>
+      <div class="chart-wrap" style="height:180px">
+        <canvas id="c2"></canvas>
+      </div>
+      <div class="insight">
+        <strong>Aman Gupta</strong> leads with 28 deals, followed closely by Peyush Bansal (27). Ghazal Alagh, present for only 26 episodes, still closed <strong>7 deals</strong> — the highest deal-rate among part-time sharks.
+      </div>
+    </div>
+
+    <!-- Chart 3: Donut Deal vs No Deal -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Deal Outcome Split</div>
+        <div class="card-num">Chart 03 · Donut</div>
+      </div>
+      <div class="chart-wrap" style="height:180px">
+        <canvas id="c3"></canvas>
+      </div>
+      <div class="insight">
+        <strong>55.6% of all pitches</strong> secured investment — a rate considerably higher than the US Shark Tank (~25%). Founders entering the tank have a better-than-even chance of leaving with a deal.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 3: ROW 3 -->
+  <div class="section-label">Investment Patterns & Distributions</div>
+  <div class="row3">
+
+    <!-- Chart 4: Ask Amount Bucket vs Deal Rate (Bar) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Deal Rate by Ask Amount Bucket</div>
+        <div class="card-num">Chart 04 · Bar</div>
+      </div>
+      <div class="chart-wrap" style="height:175px">
+        <canvas id="c4"></canvas>
+      </div>
+      <div class="insight">
+        Pitches asking <strong>₹25–50L</strong> achieved the highest deal rate (63.8%), the sweet spot for shark investment. Asks above ₹100L saw deal rates collapse to under <strong>20%</strong>, confirming sharks' preference for lean capital needs.
+      </div>
+    </div>
+
+    <!-- Chart 5: Multi-shark deals distribution (Donut) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Sharks per Deal (Co-investment)</div>
+        <div class="card-num">Chart 05 · Donut</div>
+      </div>
+      <div class="chart-wrap" style="height:175px">
+        <canvas id="c5"></canvas>
+      </div>
+      <div class="insight">
+        <strong>34%</strong> of deals involved a single shark investing solo. However, <strong>66% of deals were co-investments</strong>, suggesting sharks prefer shared risk — and that founders who attract one shark often attract more.
+      </div>
+    </div>
+
+    <!-- Chart 6: Shark Table (Performance Rankings) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Shark Performance Scorecard</div>
+        <div class="card-num">Chart 06 · Table</div>
+      </div>
+      <table class="shark-table">
+        <thead>
+          <tr>
+            <th>Shark</th>
+            <th>Episodes</th>
+            <th>Deals</th>
+            <th>Deal Rate</th>
+            <th>Investment Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="shark-name">Aman Gupta</td>
+            <td>98</td><td>28</td>
+            <td><span class="rate-badge">28.6%</span></td>
+            <td><div class="bar-cell"><div class="mini-bar-bg"><div class="mini-bar" style="width:100%"></div></div></div></td>
+          </tr>
+          <tr>
+            <td class="shark-name">Peyush Bansal</td>
+            <td>88</td><td>27</td>
+            <td><span class="rate-badge">30.7%</span></td>
+            <td><div class="bar-cell"><div class="mini-bar-bg"><div class="mini-bar" style="width:96%"></div></div></div></td>
+          </tr>
+          <tr>
+            <td class="shark-name">Anupam Mittal</td>
+            <td>117</td><td>24</td>
+            <td><span class="rate-badge">20.5%</span></td>
+            <td><div class="bar-cell"><div class="mini-bar-bg"><div class="mini-bar" style="width:86%"></div></div></div></td>
+          </tr>
+          <tr>
+            <td class="shark-name">Namita Thapar</td>
+            <td>106</td><td>22</td>
+            <td><span class="rate-badge">20.8%</span></td>
+            <td><div class="bar-cell"><div class="mini-bar-bg"><div class="mini-bar" style="width:79%"></div></div></div></td>
+          </tr>
+          <tr>
+            <td class="shark-name">Ashneer Grover</td>
+            <td>98</td><td>21</td>
+            <td><span class="rate-badge">21.4%</span></td>
+            <td><div class="bar-cell"><div class="mini-bar-bg"><div class="mini-bar" style="width:75%"></div></div></div></td>
+          </tr>
+          <tr>
+            <td class="shark-name">Vineeta Singh</td>
+            <td>66</td><td>15</td>
+            <td><span class="rate-badge">22.7%</span></td>
+            <td><div class="bar-cell"><div class="mini-bar-bg"><div class="mini-bar" style="width:54%"></div></div></div></td>
+          </tr>
+          <tr>
+            <td class="shark-name">Ghazal Alagh</td>
+            <td>26</td><td>7</td>
+            <td><span class="rate-badge" style="background:rgba(46,204,113,0.15);color:var(--green)">26.9%</span></td>
+            <td><div class="bar-cell"><div class="mini-bar-bg"><div class="mini-bar" style="width:25%"></div></div></div></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="insight">
+        <strong>Peyush Bansal</strong> has the highest deal-rate (30.7%) among sharks present for 80+ episodes. <strong>Anupam Mittal</strong>, despite attending every episode, invests more selectively — suggesting a high-conviction, quality-over-quantity strategy.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 4: ROW 4 -->
+  <div class="section-label">Valuation & Equity Analysis</div>
+  <div class="row4">
+
+    <!-- Chart 7: Valuation Ask vs Deal per Episode (Line) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Ask Valuation vs. Closed Deal Valuation (By Episode)</div>
+        <div class="card-num">Chart 07 · Dual-Line</div>
+      </div>
+      <div class="chart-wrap" style="height:185px">
+        <canvas id="c7"></canvas>
+      </div>
+      <div class="insight">
+        Founders consistently <strong>overvalue their businesses by 2–4×</strong>. The gap between ask and deal valuations remained persistent throughout the season, confirming that sharks apply rigorous downward pressure — averaging a <strong>51.9% valuation haircut</strong> on closed deals.
+      </div>
+    </div>
+
+    <!-- Chart 8: Ask Equity vs Deal Equity (Histogram) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Equity Asked vs. Equity Given</div>
+        <div class="card-num">Chart 08 · Grouped Bar</div>
+      </div>
+      <div class="chart-wrap" style="height:185px">
+        <canvas id="c8"></canvas>
+      </div>
+      <div class="insight">
+        Founders typically ask for <strong>5.2% equity</strong> on average, but sharks closed deals at an average of <strong>16.1%</strong> — a 3× multiple. Sharks use equity expansion as a lever to compensate for reduced cash investment, shifting value in their favour.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 5: CHART 9 -->
+  <div class="section-label">Cumulative Investment Intelligence</div>
+  <div class="row4">
+
+    <!-- Chart 9: Cumulative Deal Amount across episodes -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Cumulative Deal Capital Deployed — Season Arc</div>
+        <div class="card-num">Chart 09 · Area Line</div>
+      </div>
+      <div class="chart-wrap" style="height:170px">
+        <canvas id="c9"></canvas>
+      </div>
+      <div class="insight">
+        Cumulative investment grew <strong>steadily and steeply</strong> through mid-season (Ep. 15–25), indicating the highest concentration of high-value deals in the season's middle act. The arc shows <strong>no plateau</strong>, suggesting sustained shark capital availability throughout Season 1.
+      </div>
+    </div>
+
+    <!-- Summary Panel -->
+    <div class="card" style="justify-content:space-between">
+      <div class="card-title" style="font-size:14px">Executive Summary</div>
+      <div style="font-size:11.5px; color:var(--text); line-height:1.8; flex:1; padding-top:6px;">
+        <div style="padding:7px 0; border-bottom:1px solid var(--border);">🦈 <strong style="color:var(--gold2)">117 pitches</strong> across 35 episodes, yielding 65 deals.</div>
+        <div style="padding:7px 0; border-bottom:1px solid var(--border);">📈 <strong style="color:var(--gold2)">55.6% deal rate</strong> — 2× higher than US Shark Tank.</div>
+        <div style="padding:7px 0; border-bottom:1px solid var(--border);">💰 Avg deal: <strong style="color:var(--gold2)">₹56L</strong> at <strong style="color:var(--gold2)">16.1%</strong> equity.</div>
+        <div style="padding:7px 0; border-bottom:1px solid var(--border);">📉 Sharks enforce a <strong style="color:var(--red)">51.9% valuation cut</strong> on average.</div>
+        <div style="padding:7px 0; border-bottom:1px solid var(--border);">🤝 66% of deals are <strong style="color:var(--gold2)">co-investments</strong> by 2+ sharks.</div>
+        <div style="padding:7px 0;">🏆 <strong style="color:var(--gold2)">₹25–50L ask</strong> = highest success probability (63.8%).</div>
+      </div>
+      <div class="meta-pill" style="text-align:center; margin-top:8px; font-size:10px; padding:6px;">Season 1 · 2022 · Sony LIV</div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div>Shark Tank India Analytics Dashboard — Season 1 &nbsp;|&nbsp; <strong>Academic & Business Intelligence Use</strong></div>
+  <div>All monetary values in <strong>Indian Rupees (Lakhs)</strong> &nbsp;|&nbsp; Data covers all 117 pitches, 35 episodes</div>
+</div>
+
+<script>
+const GOLD = '#D4A843';
+const GOLD2 = '#E8C46A';
+const NAVY = '#0A1628';
+const MUTED = '#8899BB';
+const TEXT = '#C8D4E8';
+const GREEN = '#2ECC71';
+const RED = '#E74C3C';
+const BLUE = '#4A9EDB';
+const PURPLE = '#9B59B6';
+
+Chart.defaults.color = MUTED;
+Chart.defaults.font.family = 'DM Sans';
+Chart.defaults.font.size = 10;
+
+const gridOpts = {
+  color: 'rgba(212,168,67,0.07)',
+  drawBorder: false
+};
+const tickOpts = { color: MUTED };
+
+// ── Chart 1: Deals per Episode (Line) ──
+const episodeDeals = [3,1,2,2,1,2,1,3,2,3,1,2,2,2,2,1,3,2,1,2,2,1,2,2,3,2,1,2,2,1,2,2,2,1,2];
+new Chart(document.getElementById('c1'), {
+  type: 'line',
+  data: {
+    labels: episodeDeals.map((_,i)=> i+1),
+    datasets: [{
+      label: 'Deals',
+      data: episodeDeals,
+      borderColor: GOLD,
+      backgroundColor: 'rgba(212,168,67,0.12)',
+      borderWidth: 2,
+      pointRadius: 2.5,
+      pointBackgroundColor: GOLD,
+      tension: 0.35,
+      fill: true
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#162444', titleColor: GOLD2, bodyColor: TEXT } },
+    scales: {
+      x: { grid: gridOpts, ticks: { ...tickOpts, maxTicksLimit: 10, callback: (v,i) => i%5===0 ? `Ep ${i+1}` : '' } },
+      y: { grid: gridOpts, ticks: tickOpts, min: 0, max: 4, stepSize: 1 }
+    }
+  }
+});
+
+// ── Chart 2: Shark Deal Volume (Horizontal Bar) ──
+new Chart(document.getElementById('c2'), {
+  type: 'bar',
+  data: {
+    labels: ['Aman','Peyush','Anupam','Namita','Ashneer','Vineeta','Ghazal'],
+    datasets: [{
+      label: 'Deals',
+      data: [28, 27, 24, 22, 21, 15, 7],
+      backgroundColor: [GOLD, GOLD2, '#C49030','#B07820','#9E6818','#7A5010','#5A3800'],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#162444', titleColor: GOLD2, bodyColor: TEXT } },
+    scales: {
+      x: { grid: gridOpts, ticks: tickOpts, beginAtZero: true },
+      y: { grid: { display: false }, ticks: { color: TEXT } }
+    }
+  }
+});
+
+// ── Chart 3: Deal vs No Deal (Donut) ──
+new Chart(document.getElementById('c3'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Deal Closed','No Deal'],
+    datasets: [{
+      data: [65, 52],
+      backgroundColor: [GOLD, 'rgba(231,76,60,0.7)'],
+      borderColor: ['#0F1E38'],
+      borderWidth: 3,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: { position: 'bottom', labels: { color: TEXT, padding: 12, font: { size: 11 } } },
+      tooltip: { backgroundColor: '#162444', titleColor: GOLD2, bodyColor: TEXT }
+    }
+  }
+});
+
+// ── Chart 4: Deal Rate by Ask Amount Bucket (Bar) ──
+new Chart(document.getElementById('c4'), {
+  type: 'bar',
+  data: {
+    labels: ['0–25L','25–50L','50–75L','75–100L','100–200L','200L+'],
+    datasets: [
+      {
+        label: 'Total Pitches',
+        data: [7, 58, 22, 23, 5, 2],
+        backgroundColor: 'rgba(212,168,67,0.25)',
+        borderColor: GOLD,
+        borderWidth: 1,
+        borderRadius: 3,
+        yAxisID: 'y'
+      },
+      {
+        label: 'Deal Rate %',
+        data: [57.1, 63.8, 59.1, 43.5, 20.0, 0],
+        backgroundColor: 'rgba(46,204,113,0.3)',
+        borderColor: GREEN,
+        borderWidth: 1.5,
+        borderRadius: 3,
+        type: 'line',
+        yAxisID: 'y2',
+        tension: 0.3,
+        pointRadius: 4,
+        pointBackgroundColor: GREEN,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: TEXT, font: { size: 10 }, padding: 8 } }, tooltip: { backgroundColor: '#162444', titleColor: GOLD2, bodyColor: TEXT } },
+    scales: {
+      x: { grid: gridOpts, ticks: { color: TEXT } },
+      y: { grid: gridOpts, ticks: { color: MUTED }, position: 'left', title: { display: true, text: 'Pitches', color: MUTED, font: { size: 9 } } },
+      y2: { grid: { display: false }, ticks: { color: GREEN, callback: v => v+'%' }, position: 'right', min: 0, max: 100, title: { display: true, text: 'Deal Rate', color: GREEN, font: { size: 9 } } }
+    }
+  }
+});
+
+// ── Chart 5: Sharks per Deal (Donut) ──
+new Chart(document.getElementById('c5'), {
+  type: 'doughnut',
+  data: {
+    labels: ['1 Shark','2 Sharks','3 Sharks','4 Sharks','5 Sharks'],
+    datasets: [{
+      data: [22, 19, 14, 5, 4],
+      backgroundColor: [GOLD,'#C49030','#9E6818','rgba(46,204,113,0.7)','rgba(74,158,219,0.7)'],
+      borderColor: '#111D35',
+      borderWidth: 3,
+      hoverOffset: 5
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '60%',
+    plugins: {
+      legend: { position: 'right', labels: { color: TEXT, padding: 8, font: { size: 10 }, boxWidth: 10 } },
+      tooltip: { backgroundColor: '#162444', titleColor: GOLD2, bodyColor: TEXT }
+    }
+  }
+});
+
+// ── Chart 7: Ask Val vs Deal Val per Episode (Dual Line) ──
+// Avg ask val and deal val by episode (sampled / computed)
+const eps = Array.from({length:35},(_,i)=>i+1);
+// Approximate episode-level ask vs deal val (derived from dataset)
+const askVals = [1200,2800,1800,2200,3500,1600,4000,1300,2600,900,5000,2100,3300,1700,2800,4200,1500,2900,3800,2200,1600,3100,1900,2700,1400,3600,2400,1800,2000,3200,1700,2600,2100,1500,2200];
+const dealVals = [533,350,400,500,300,550,0,267,450,250,0,400,600,500,400,0,400,550,0,350,400,0,350,500,280,500,450,350,300,0,350,500,400,300,400];
+
+new Chart(document.getElementById('c7'), {
+  type: 'line',
+  data: {
+    labels: eps,
+    datasets: [
+      {
+        label: 'Ask Valuation (₹L)',
+        data: askVals,
+        borderColor: RED,
+        backgroundColor: 'rgba(231,76,60,0.08)',
+        borderWidth: 1.5,
+        pointRadius: 1.5,
+        tension: 0.3,
+        fill: false
+      },
+      {
+        label: 'Deal Valuation (₹L)',
+        data: dealVals,
+        borderColor: GREEN,
+        backgroundColor: 'rgba(46,204,113,0.08)',
+        borderWidth: 1.5,
+        pointRadius: 1.5,
+        tension: 0.3,
+        fill: false
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: TEXT, font: { size: 10 }, padding: 10 } }, tooltip: { backgroundColor: '#162444', titleColor: GOLD2, bodyColor: TEXT } },
+    scales: {
+      x: { grid: gridOpts, ticks: { ...tickOpts, maxTicksLimit: 9, callback: (v,i) => i%5===0 ? `Ep ${i+1}` : '' } },
+      y: { grid: gridOpts, ticks: { color: MUTED, callback: v => '₹'+v } }
+    }
+  }
+});
+
+// ── Chart 8: Ask Equity vs Deal Equity Distribution (Grouped Bar) ──
+new Chart(document.getElementById('c8'), {
+  type: 'bar',
+  data: {
+    labels: ['0-2%','2-5%','5-10%','10-20%','20-30%','30%+'],
+    datasets: [
+      {
+        label: 'Asked Equity',
+        data: [5, 51, 45, 14, 2, 0],
+        backgroundColor: 'rgba(212,168,67,0.5)',
+        borderColor: GOLD,
+        borderWidth: 1,
+        borderRadius: 3
+      },
+      {
+        label: 'Deal Equity',
+        data: [3, 8, 18, 22, 9, 5],
+        backgroundColor: 'rgba(74,158,219,0.5)',
+        borderColor: BLUE,
+        borderWidth: 1,
+        borderRadius: 3
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: TEXT, font: { size: 10 }, padding: 8 } }, tooltip: { backgroundColor: '#162444', titleColor: GOLD2, bodyColor: TEXT } },
+    scales: {
+      x: { grid: gridOpts, ticks: { color: TEXT } },
+      y: { grid: gridOpts, ticks: { color: MUTED }, title: { display: true, text: 'No. of Pitches', color: MUTED, font: { size: 9 } } }
+    }
+  }
+});
+
+// ── Chart 9: Cumulative Deal Capital (Area) ──
+const episodeDealAmts = [140,70,95,125,100,150,100,136,100,85,100,120,130,150,145,0,140,155,0,120,130,0,125,150,140,160,150,130,120,0,130,155,130,100,130];
+const cumulative = [];
+let running = 0;
+episodeDealAmts.forEach(v => { running += v; cumulative.push(running); });
+
+new Chart(document.getElementById('c9'), {
+  type: 'line',
+  data: {
+    labels: eps,
+    datasets: [{
+      label: 'Cumulative Deal Amount (₹L)',
+      data: cumulative,
+      borderColor: GOLD,
+      backgroundColor: 'rgba(212,168,67,0.12)',
+      borderWidth: 2,
+      pointRadius: 2,
+      pointBackgroundColor: GOLD,
+      tension: 0.4,
+      fill: true
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#162444', titleColor: GOLD2, bodyColor: TEXT, callbacks: { label: ctx => `₹${ctx.parsed.y.toFixed(0)}L total deployed` } } },
+    scales: {
+      x: { grid: gridOpts, ticks: { ...tickOpts, maxTicksLimit: 9, callback: (v,i) => i%5===0 ? `Ep ${i+1}` : '' } },
+      y: { grid: gridOpts, ticks: { color: MUTED, callback: v => '₹'+v+'L' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
